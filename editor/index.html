@@ -25,7 +25,7 @@ video{width:100%;background:#000;border-radius:6px;display:block}
 #stg div{position:absolute;white-space:nowrap;line-height:1}
 #tbig{top:134px;height:30px;background:#111a21;display:none}
 .bg{position:absolute;top:2px;bottom:2px;background:#4a2a6b;border:1px solid #c79bff;border-radius:4px;overflow:hidden;font-size:12px;padding:3px 9px;white-space:nowrap;color:#eadcff;cursor:pointer}
-.bg.mv{cursor:grab}
+.bg.mv{cursor:grab;padding:3px 12px}.bg.sel{background:#6b3d99;box-shadow:0 0 0 2px #fff inset}
 .it.drop span:first-child{text-decoration:line-through;opacity:.5}
 #scr input{margin-bottom:3px}#ttl{font-size:18px;font-weight:700;margin-top:6px}#warn{color:var(--warn);margin-top:6px}
 #ovs{position:absolute;left:50%;transform:translateX(-50%);bottom:50px;text-align:center;pointer-events:none;white-space:nowrap;line-height:1.2;text-shadow:0 0 4px #000,0 0 4px #000,0 1px 3px #000}
@@ -119,15 +119,21 @@ const v=document.getElementById('v'),$=id=>document.getElementById(id),tl=$('tl'
 const r2=t=>+(+t).toFixed(2),cl=(x,a,b)=>Math.min(Math.max(x,a),b),ed=k=>(E[k]=E[k]||{});
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const ro=it=>false,host=it=>it.kind==='host'||it.kind==='intl',card=it=>it.kind==='card',big=it=>it.kind==='staff'||it.kind==='sub',small=it=>card(it)||it.kind==='variety',off=it=>!!(E[it.key]||{}).off;
-function capsOf(it){return(it.caps||[]).map((c,i)=>{const e=((E[it.key]||{}).caps||{})[i]||{};return{i,s:e.s??c.s,ko:e.ko??c.ko,en:e.en??c.en,off:!!e.off}})}
+function capsOf(it){const ec=(E[it.key]||{}).caps||{},c=cuts(it),end=c[c.length-1][1];
+ const L=(it.caps||[]).map((q,i)=>{const e=ec[i]||{};return{id:String(i),s:e.s??q.s,e:e.e,ko:e.ko??q.ko,en:e.en??q.en,off:!!e.off}}).concat(Object.entries(ec).filter(([k,x])=>x.new).map(([k,x])=>({id:k,s:x.s,e:x.e,ko:x.ko||'',en:x.en||'',off:false,isNew:true})));
+ const A=L.filter(q=>!q.off).sort((a,b)=>a.s-b.s);A.forEach((q,j)=>{const nx=j+1<A.length?A[j+1].s:Math.max(end,q.s+0.5);q.e=q.e==null?Math.max(nx,q.s+0.3):Math.max(Math.min(q.e,Math.max(nx,q.s+0.3)),q.s+0.3)});L.forEach(q=>{if(q.e==null)q.e=q.s+1});return L}
+const cap=(it,id)=>capsOf(it).find(q=>q.id===String(id));
 function setCap(it,i,p){const e=ed(it.key);e.caps=e.caps||{};Object.assign(e.caps[i]=e.caps[i]||{},p);save()}
+function delCap(it,id){const q=cap(it,id);if(!q)return;if(q.isNew){delete E[it.key].caps[id];save()}else setCap(it,id,{off:!q.off})}
+function addCap(){const it=D[cur];if(it.kind!=='variety')return;const t=r2(v.currentTime),id='C'+Date.now().toString(36);setCap(it,id,{new:true,s:t,e:r2(Math.min(t+3,it.dur)),ko:'새 큰 글자',en:''});sel={t:'cap',id};build();scr();list();tick();const inp=$('scr').querySelector(`input[data-c="${id}"]`);if(inp){inp.focus();inp.select()}}
+function splitCap(q){const it=D[cur],t=r2(v.currentTime),id='C'+Date.now().toString(36);setCap(it,q.id,{s:r2(q.s),e:t});E[it.key].caps[id]={new:true,s:t,e:r2(q.e),ko:q.ko,en:q.en};save();sel={t:'cap',id};build();scr();list();tick();flash('큰 글자를 둘로 나눴습니다. 양쪽에 같은 글자가 들어 있습니다')}
 function txt(it,k){const e=(E[it.key]||{}).txt||{};if(k in e)return e[k];const[w,f]=k.split('.'),o=w==='h'?it.head:it.items[+w.slice(1)],x=o[f];return Array.isArray(x)?x.join(' / '):(x??'')}
 function setTxt(it,k,val){const e=ed(it.key);e.txt=e.txt||{};e.txt[k]=val;save()}
 function cardItems(it){return it.items.map((o,j)=>({type:o.type,ko:txt(it,'i'+j+'.ko'),en:txt(it,'i'+j+'.en'),value:o.value!=null?String(txt(it,'i'+j+'.value')):null})).filter(o=>o.ko||o.en)}
 const nost=s=>String(s).replace(/\*\*/g,'');
 function bigs(it){const c=cuts(it),end=c[c.length-1][1];let L;
  if(card(it)){const a=c[0][0],Dn=end-a,its=cardItems(it),n=its.length;L=[{s:a+0.3,label:'제목: '+nost(txt(it,'h.ko'))}].concat(its.map((o,j)=>({s:a+1.5+j*(Dn-2.6)/Math.max(n,1),label:(j+1)+'. '+(o.value?o.value+' ':'')+nost(o.ko)})))}
- else L=capsOf(it).filter(q=>!q.off).sort((a,b)=>a.s-b.s).map(q=>({s:q.s,label:q.ko,i:q.i}));
+ else return capsOf(it).filter(q=>!q.off).sort((a,b)=>a.s-b.s).map(q=>({s:q.s,e:q.e,label:q.ko||'(글자 없음)',id:q.id}));
  L.forEach((b,j)=>b.e=j+1<L.length?Math.max(L[j+1].s,b.s):Math.max(end,b.s+0.5));return L}
 const P=(x,y,fnt,sz,h,ex='')=>`<div style="left:${x}px;top:${y}px;font:${sz}px ${fnt};${ex}">${h}</div>`;
 const em=s=>esc(s).split('**').map((p,i)=>i%2?`<b style="font-size:1.3em">${p}</b>`:p).join('');
@@ -135,26 +141,27 @@ const ft=(s,fnt,sz,mw)=>{mc.font=sz+'px '+fnt;const w=mc.measureText(nost(s)).wi
 const WO='text-shadow:3px 0 0 #fff,-3px 0 0 #fff,0 3px 0 #fff,0 -3px 0 #fff,2px 2px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,0 4px 8px #000;';
 function stage(it,t){const g=$('stg'),c=cuts(it),inn=c.some(q=>t>=q[0]&&t<=q[1]);let h='';g.style.transform='scale('+$('vw').clientWidth/1920+')';g.style.background='none';
  if(card(it)&&inn){const a=c[0][0],Dn=c[c.length-1][1]-a,r=t-a,qa=it.group==='Q&A',X=96,MW=1724,its=cardItems(it),n=its.length;g.style.background='rgba(0,0,0,.26)';let hk=txt(it,'h.ko'),he=txt(it,'h.en');
-  if(r>=0.3){if(qa){hk=hk.replace(/^Q\.\s*/,'');h+=P(60,50,'NBGB',40,'Q&amp;A','background:#00b1cd;color:#102028;padding:10px 16px;text-shadow:none');h+=P(X,384,'NBR',122,'Q.');h+=P(X+160,412,'NMJ',ft(hk,'NMJ',61,MW-170),em(hk));h+=P(X+162,514,'NBG',ft(he,'NBG',31,MW-170),esc(he))}
+  if(r>=0.3){if(qa){const mk=/^A\./.test(hk)?'A.':'Q.';hk=hk.replace(/^[QA]\.\s*/,'');h+=P(60,50,'NBGB',40,'Q&amp;A','background:#00b1cd;color:#102028;padding:10px 16px;text-shadow:none');h+=P(X,384,'NBR',122,mk,mk==='A.'?'color:#00b1cd':'');h+=P(X+160,412,'NMJ',ft(hk,'NMJ',61,MW-170),em(hk));h+=P(X+162,514,'NBG',ft(he,'NBG',31,MW-170),esc(he))}
    else{h+=P(X,376,'NBG',1,'','width:120px;height:6px;background:#00b1cd');h+=P(X,392,'NBR',ft(hk,'NBR',111,MW),em(hk));h+=P(X+4,534,'NBG',ft(he,'NBG',33,MW),esc(he))}}
   const step=Math.min(118,356/Math.max(n,1)),s2=Math.min(1,step/118+0.12);
   its.forEach((o,j)=>{const ta=1.5+j*(Dn-2.6)/Math.max(n,1),y=606+j*step;if(r<ta)return;
    if(o.type==='stat'){const fz=97*s2;h+=P(X,y-18,'NBGB',fz,esc(o.value),'color:#00b1cd;'+WO);mc.font=fz+'px NBGB';const lx=X+mc.measureText(o.value).width+40;h+=P(lx,y+26*s2,'NMJ',47*s2,esc(o.ko)+` <span style="font:${27*s2}px NBG">&nbsp; ${esc(o.en)}</span>`)}
    else if(o.type==='list'){let x=X;const bh=78*s2,fz=38*s2;String(o.ko).split('/').map(q=>q.trim()).filter(Boolean).slice(0,6).forEach(q=>{mc.font=fz+'px NBGB';const wd=mc.measureText(q).width+56;if(x+wd>1840)return;h+=P(x,y+6,'NBGB',fz,esc(q),`width:${wd}px;height:${bh}px;line-height:${bh-5}px;text-align:center;border:2.5px solid #fff`);x+=wd+20});h+=P(X+2,y+bh+16,'NBG',26,esc(String(o.en).split('/').map(q=>q.trim()).join(' · ')))}
-   else{const pre=o.type==='answer'?'<b>A.&nbsp; </b>':o.type==='quote'?'<span style="color:#00b1cd;font-size:1.5em">“ </span>':'',b=ft(o.ko,'NMJ',50*s2,MW-120);h+=P(X,y+8,'NBG',1,'',`width:5px;height:${92*s2}px;background:#00b1cd`);h+=P(X+24,y,'NMJ',b,pre+em(o.ko));h+=P(X+26,y+74*s2,'NBG',ft(o.en,'NBG',(31*s2+2)/1.15,MW-40),esc(o.en))}})}
- else if(it.caps&&inn){const b=bigs(it).filter(b=>t>=b.s&&t<b.e).pop();if(b){const q=capsOf(it)[b.i],ko=q.ko+(/[!?]$/.test(q.ko)?'':'!'),fz=ft(ko,'NGX',90,1700);
-   h+=`<div style="left:0;width:1920px;text-align:center;top:${830-fz*1.15}px;font:${fz}px NGX;color:#00b1cd;transform:rotate(${b===bigs(it)[0]?-4:3}deg);${WO}">${esc(ko)}</div><div style="left:0;width:1920px;text-align:center;top:862px;font:bold 38px NBGB">${esc(q.en)}</div>`}}
+   else{const pre=o.type==='answer'&&!/^A\./.test(txt(it,'h.ko'))?'<b>A.&nbsp; </b>':o.type==='quote'?'<span style="color:#00b1cd;font-size:1.5em">“ </span>':'',b=ft(o.ko,'NMJ',50*s2,MW-120);h+=P(X,y+8,'NBG',1,'',`width:5px;height:${92*s2}px;background:#00b1cd`);h+=P(X+24,y,'NMJ',b,pre+em(o.ko));h+=P(X+26,y+74*s2,'NBG',ft(o.en,'NBG',(31*s2+2)/1.15,MW-40),esc(o.en))}})}
+ else if(it.kind==='variety'&&inn){const B=bigs(it),b=B.filter(b=>t>=b.s&&t<b.e).pop();if(b){const q=cap(it,b.id),ko=q.ko+(/[!?]$/.test(q.ko)?'':'!'),fz=ft(ko,'NGX',90,1700);
+   h+=`<div style="left:0;width:1920px;text-align:center;top:${830-fz*1.15}px;font:${fz}px NGX;color:#00b1cd;transform:rotate(${B.indexOf(b)%2?3:-4}deg);${WO}">${esc(ko)}</div><div style="left:0;width:1920px;text-align:center;top:862px;font:bold 38px NBGB">${esc(q.en)}</div>`}}
  g.innerHTML=h}
 function row(label,k,val){const it=D[cur];return`<tr><td class="t" style="cursor:default">${label}</td><td>${val?`<input type="text" data-t="${k}.value" value="${esc(txt(it,k+'.value'))}" placeholder="숫자">`:''}<input type="text" data-t="${k}.ko" value="${esc(txt(it,k+'.ko'))}" placeholder="한글"><input type="text" data-t="${k}.en" value="${esc(txt(it,k+'.en'))}" placeholder="English" style="color:#b9d8e0"></td></tr>`}
-function scr(){const it=D[cur],w=$('scrw');if(!card(it)&&!it.caps){w.style.display='none';return}w.style.display='block';let h='';
+function scr(){const it=D[cur],w=$('scrw');if(!card(it)&&it.kind!=='variety'){w.style.display='none';return}w.style.display='block';let h='';
  if(card(it)){$('scrh').innerHTML='화면에 크게 쌓이는 제목과 요점입니다. <b>**단어**</b>처럼 별표 두 개로 감싼 말은 크게 강조됩니다. 요점 하나를 빼려면 그 줄의 한글·영문 칸을 모두 비우세요. 나타나는 시점은 장면 길이에 맞춰 자동으로 나뉩니다(타임라인의 보라색 블록). 영상 위 미리보기는 대략적인 모습입니다.';
   h+=row('제목','h');it.items.forEach((o,j)=>h+=row(({point:'요점',answer:'답변',quote:'인용',stat:'숫자',list:'목록 ( / 로 구분)'})[o.type]+' '+(j+1),'i'+j,o.value!=null))}
- else{$('scrh').textContent='화면 가운데에 크게 뜨는 예능 자막입니다. 타임라인의 보라색 블록을 끌거나 "여기서 시작"으로 뜨는 시점을 바꿉니다. 다음 큰 자막이 뜰 때까지 보입니다.';
-  capsOf(it).forEach(q=>{h+=`<tr class="${q.off?'off':''}"><td class="t" data-c="${q.i}">${q.s.toFixed(1)}초부터</td><td><input type="text" data-c="${q.i}" data-f="ko" value="${esc(q.ko)}"><input type="text" data-c="${q.i}" data-f="en" value="${esc(q.en)}" style="color:#b9d8e0"></td><td class="b"><button data-c="${q.i}" data-f="s">여기서 시작</button> <button data-c="${q.i}" data-f="off">${q.off?'되살리기':'빼기'}</button></td></tr>`})}
+ else{$('scrh').innerHTML='화면 가운데에 크게 뜨는 예능 자막입니다. 타임라인의 보라색 블록을 자막처럼 다룹니다: 가운데를 끌면 이동, 양끝을 끌면 뜨는 때·사라지는 때 조절, 고른 뒤 <kbd>S</kbd> 로 나누기, <kbd>Delete</kbd> 로 지우기. <button id="addcap">＋ 여기에 큰 글자 추가</button>';
+  capsOf(it).slice().sort((a,b)=>a.s-b.s).forEach(q=>{h+=`<tr class="${q.off?'off':''}${sel&&sel.t==='cap'&&sel.id===q.id?' sel':''}"><td class="t" data-c="${q.id}">${q.s.toFixed(1)} → ${q.e.toFixed(1)}초</td><td><input type="text" data-c="${q.id}" data-f="ko" value="${esc(q.ko)}" placeholder="한글"><input type="text" data-c="${q.id}" data-f="en" value="${esc(q.en)}" placeholder="English" style="color:#b9d8e0"></td><td class="b"><button data-c="${q.id}" data-f="s">여기서 시작</button> <button data-c="${q.id}" data-f="e">여기서 끝</button> <button data-c="${q.id}" data-f="off">${q.isNew?'삭제':q.off?'되살리기':'빼기'}</button></td></tr>`})}
  $('scr').innerHTML=h;
- $('scr').querySelectorAll('input').forEach(inp=>inp.oninput=()=>{inp.dataset.t?setTxt(it,inp.dataset.t,inp.value):setCap(it,+inp.dataset.c,{[inp.dataset.f]:inp.value});build();tick();list()});
- $('scr').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.c;if(b.dataset.f==='s')setCap(it,i,{s:r2(v.currentTime)});else setCap(it,i,{off:!capsOf(it)[i].off});scr();build();tick();list()});
- $('scr').querySelectorAll('td.t[data-c]').forEach(td=>td.onclick=()=>{v.currentTime=capsOf(it)[+td.dataset.c].s+0.01;tick()})}
+ $('scr').querySelectorAll('input').forEach(inp=>inp.oninput=()=>{inp.dataset.t?setTxt(it,inp.dataset.t,inp.value):setCap(it,inp.dataset.c,{[inp.dataset.f]:inp.value});build();tick();list()});
+ if($('addcap'))$('addcap').onclick=addCap;
+ $('scr').querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{const i=b.dataset.c,q=cap(it,i),t=r2(v.currentTime);if(b.dataset.f==='s')setCap(it,i,{s:Math.min(t,q.e-0.3),e:r2(q.e)});else if(b.dataset.f==='e')setCap(it,i,{s:r2(q.s),e:Math.max(t,q.s+0.3)});else delCap(it,i);scr();build();tick();list()});
+ $('scr').querySelectorAll('td.t[data-c]').forEach(td=>td.onclick=()=>{sel={t:'cap',id:td.dataset.c};v.currentTime=cap(it,td.dataset.c).s+0.01;build();scr();tick()})}
 function st(it){const e=E[it.key]||{};return{name:e.name??it.name,area:e.area??it.area}}
 function cuts(it){const e=E[it.key]||{};if(e.cuts&&e.cuts.length)return e.cuts.map(q=>q.slice());const c=it.cuts.map(q=>q.slice());
  if(e.start!=null)c[0][0]=Math.min(e.start,c[0][1]-0.1);if(e.end!=null)c[c.length-1][1]=Math.max(e.end,c[c.length-1][0]+0.1);return c}
@@ -187,8 +194,8 @@ function build(){if(cur===null)return;const it=D[cur],W=it.dur*pps;tli.style.wid
  const c=cuts(it);h='';c.forEach((q,i)=>{h+=`<div class="seg${sel&&sel.t==='cut'&&sel.i===i?' sel':''}" data-k="cb" data-i="${i}" style="left:${q[0]*pps}px;width:${(q[1]-q[0])*pps}px">컷 ${i+1} · ${(q[1]-q[0]).toFixed(1)}초<div class="h l" data-k="ch" data-i="${i}" data-s="l"></div><div class="h r" data-k="ch" data-i="${i}" data-s="r"></div></div>`;
   if(i+1<c.length&&c[i+1][0]-q[1]>0.02&&!ro(it))h+=`<div class="gap" style="left:${q[1]*pps}px;width:${(c[i+1][0]-q[1])*pps}px">${(c[i+1][0]-q[1])*pps>70?`<button data-k="gap" data-i="${i}">↩ 되살리기</button>`:`<button data-k="gap" data-i="${i}" title="잘린 부분 되살리기">↩</button>`}</div>`});$('tcut').innerHTML=h;
  h='';subsOf(it).forEach((u,j)=>{const z=sub(it,u);h+=`<div class="sb${z.off?' off':''}${!z.off&&over(it,z)?' over':''}${sel&&sel.t==='sub'&&sel.id===u.id?' sel':''}" data-k="sb" data-j="${j}" style="left:${z.s*pps}px;width:${Math.max((z.e-z.s)*pps,10)}px" title="${esc(z.ko)}\n${esc(z.en)}">${esc(z.ko)||'(한글 없음)'}<small>${esc(z.en)}</small><div class="h l" data-k="sh" data-j="${j}" data-s="l"></div><div class="h r" data-k="sh" data-j="${j}" data-s="r"></div></div>`});$('tsub').innerHTML=h;
- const hb=!!(it.caps||card(it));$('tbig').style.display=$('lbig').style.display=hb?'block':'none';wv.style.top=(hb?170:134)+'px';$('lwv').style.top=(hb?196:160)+'px';tli.style.height=(hb?250:214)+'px';
- h='';if(hb)bigs(it).forEach(b=>{h+=`<div class="bg${b.i!=null?' mv':''}" data-k="${b.i!=null?'bg':'x'}" data-i="${b.i}" style="left:${b.s*pps}px;width:${Math.max((b.e-b.s)*pps,10)}px" title="${esc(b.label)}">${esc(b.label)}</div>`});$('tbig').innerHTML=h;
+ const hb=it.kind==='variety'||card(it);$('tbig').style.display=$('lbig').style.display=hb?'block':'none';wv.style.top=(hb?170:134)+'px';$('lwv').style.top=(hb?196:160)+'px';tli.style.height=(hb?250:214)+'px';
+ h='';if(hb)bigs(it).forEach(b=>{h+=`<div class="bg${b.id!=null?' mv':''}${b.id!=null&&sel&&sel.t==='cap'&&sel.id===b.id?' sel':''}" data-k="${b.id!=null?'bg':'x'}" data-id="${b.id}" style="left:${b.s*pps}px;width:${Math.max((b.e-b.s)*pps,10)}px" title="${esc(b.label)}">${esc(b.label)}${b.id!=null?`<div class="h l" data-k="bh" data-id="${b.id}" data-s="l"></div><div class="h r" data-k="bh" data-id="${b.id}" data-s="r"></div>`:''}</div>`});$('tbig').innerHTML=h;
  const tot=c.reduce((a,q)=>a+q[1]-q[0],0);const need=card(it)?3.2+1.9*cardItems(it).length:0;$('warn').textContent=off(it)?'이 장면은 영상에서 빠집니다.':need&&tot<need-0.05?`⚠ 요점 ${cardItems(it).length}줄을 읽기에 짧습니다. ${need.toFixed(1)}초 이상을 권합니다.`:'';$('len').textContent=tot.toFixed(1)+'초';$('ncut').textContent=c.length;$('nsub').textContent=subsOf(it).filter(u=>!sub(it,u).off).length;wave();ph()}
 function wave(){if(cur===null)return;const it=D[cur],W=tl.clientWidth,H=76;wv.width=W;wv.height=H;wv.style.left=tl.scrollLeft+'px';wv.style.width=W+'px';const c=cuts(it),n=it.wave.length,per=it.dur/n;
  for(let i=0;i<W;i++){const t=(i+tl.scrollLeft)/pps;if(t>it.dur)break;const a=Math.floor(t/per),b=Math.max(a+1,Math.floor((t+1/pps)/per));let m=0;for(let k=a;k<b&&k<n;k++)m=Math.max(m,it.wave[k]);
@@ -219,7 +226,7 @@ tli.onmousedown=ev=>{if(cur===null||ev.button)return;const it=D[cur],el=ev.targe
  if(k==='gap'){const c=cuts(it),i=+d.i;c[i][1]=c[i+1][1];c.splice(i+1,1);sel=null;setCuts(it,c);build();return}
  if(k==='ch'&&!ro(it)){sel={t:'cut',i:+d.i};drag={k,i:+d.i,s:d.s}}
  else if(k==='cb'){sel={t:'cut',i:+d.i};if(Math.abs(t-v.currentTime)*pps>8){v.currentTime=t;drag={k:'scrub'}}}      // 흰 막대 바로 위를 누르면 막대는 그대로 두고 고르기만 한다
- else if(k==='bg'){drag={k,i:+d.i,t0:t,s0:capsOf(it)[+d.i].s}}
+ else if(k==='bg'||k==='bh'){const q=cap(it,d.id);sel={t:'cap',id:q.id};drag={k,id:q.id,s:d.s,t0:t,z:q}}
  else if(k==='sh'||k==='sb'){const u=subsOf(it)[+d.j],z=sub(it,u);sel={t:'sub',id:u.id};drag={k,u,s:d.s,t0:t,z}}
  else{sel=null;v.currentTime=t;drag={k:'scrub'}}
  build();tick();ev.preventDefault()};
@@ -229,16 +236,20 @@ window.onmousemove=ev=>{if(!drag||cur===null)return;const it=D[cur];let t=tAt(ev
  else if(drag.k==='sh'){t=mag(it,t,ev,'sub',drag.u.id);const z=sub(it,drag.u);if(drag.s==='l')setSub(it,drag.u,{s:r2(cl(t,0,z.e-0.2)),e:r2(z.e)});else setSub(it,drag.u,{s:r2(z.s),e:r2(cl(t,z.s+0.2,it.dur))})}
  else if(drag.k==='sb'){let d=t-drag.t0;const a=mag(it,drag.z.s+d,ev,'sub',drag.u.id),h1=hit;hit=null;const b=mag(it,drag.z.e+d,ev,'sub',drag.u.id),h2=hit;
   if(h1!==null&&(h2===null||Math.abs(a-drag.z.s-d)<=Math.abs(b-drag.z.e-d))){d=a-drag.z.s;hit=h1}else if(h2!==null){d=b-drag.z.e;hit=h2}d=cl(d,-drag.z.s,it.dur-drag.z.e);if(Math.abs(d)<0.03&&!drag.mv)return;drag.mv=true;setSub(it,drag.u,{s:r2(drag.z.s+d),e:r2(drag.z.e+d)})}
- else if(drag.k==='bg')setCap(it,drag.i,{s:r2(cl(mag(it,drag.s0+t-drag.t0,ev,'big'),0,it.dur))});
+ else if(drag.k==='bh'){t=mag(it,t,ev,'sub');const q=cap(it,drag.id);if(drag.s==='l')setCap(it,drag.id,{s:r2(cl(t,0,q.e-0.3)),e:r2(q.e)});else setCap(it,drag.id,{s:r2(q.s),e:r2(cl(t,q.s+0.3,it.dur))})}
+ else if(drag.k==='bg'){let d=t-drag.t0;const a=mag(it,drag.z.s+d,ev,'sub'),h1=hit;hit=null;const b=mag(it,drag.z.e+d,ev,'sub'),h2=hit;
+  if(h1!==null&&(h2===null||Math.abs(a-drag.z.s-d)<=Math.abs(b-drag.z.e-d))){d=a-drag.z.s;hit=h1}else if(h2!==null){d=b-drag.z.e;hit=h2}d=cl(d,-drag.z.s,it.dur-drag.z.e);if(Math.abs(d)<0.03&&!drag.mv)return;drag.mv=true;setCap(it,drag.id,{s:r2(drag.z.s+d),e:r2(drag.z.e+d)})}
  build();tick();guide()};
-window.onmouseup=()=>{grp=false;hit=null;guide();if(drag&&drag.k!=='scrub'){table();list();if(drag.k==='bg')scr()}else if(drag&&sel&&sel.t==='sub'){}drag=null};
+window.onmouseup=()=>{grp=false;hit=null;guide();if(drag&&drag.k!=='scrub'){table();list();if(drag.k==='bg'||drag.k==='bh')scr()}else if(drag&&sel&&sel.t==='sub'){}drag=null};
 tl.onscroll=wave;window.onresize=()=>{if(cur!==null)build()};
 tl.addEventListener('wheel',ev=>{if(ev.ctrlKey){ev.preventDefault();zoom(ev.deltaY<0?1.25:0.8,ev.clientX-tl.getBoundingClientRect().left)}},{passive:false});
 $('zi').onclick=()=>zoom(1.5);$('zo').onclick=()=>zoom(1/1.5);$('zf').onclick=fit;
-function split(){const it=D[cur];if(sel&&sel.t==='sub'){const u=subsOf(it).find(u=>u.id===sel.id),z=u&&sub(it,u),t=v.currentTime;if(z&&!z.off&&t>z.s+0.15&&t<z.e-0.15){splitSub();return}}
+function split(){const it=D[cur];if(sel&&sel.t==='cap'){const q=cap(it,sel.id),t=v.currentTime;if(q&&!q.off&&t>q.s+0.15&&t<q.e-0.15){splitCap(q);return}}
+ if(sel&&sel.t==='sub'){const u=subsOf(it).find(u=>u.id===sel.id),z=u&&sub(it,u),t=v.currentTime;if(z&&!z.off&&t>z.s+0.15&&t<z.e-0.15){splitSub();return}}
  if(card(it)){flash('발표 장면은 한 컷이라 자를 수 없습니다. 양끝을 끌어 길이를 바꾸세요');return}const t=r2(v.currentTime),c=cuts(it),i=c.findIndex(q=>t>q[0]+0.15&&t<q[1]-0.15);if(i<0){flash('컷 블록 안쪽(양끝에서 0.15초 넘게 떨어진 곳)에서만 자를 수 있습니다');return}
  c.splice(i,1,[c[i][0],t],[t,c[i][1]]);sel={t:'cut',i:i+1};setCuts(it,c);build();list()}
 function del(){const it=D[cur];if(!sel){flash('먼저 지울 컷이나 자막을 눌러 고르세요');return}
+ if(sel.t==='cap'){delCap(it,sel.id);sel=null;build();scr();list();tick();return}
  if(sel.t==='cut'){if(ro(it))return;const c=cuts(it);if(c.length<2){flash('컷이 하나뿐이라 지울 수 없습니다. 양끝을 끌어 줄이세요');return}c.splice(sel.i,1);sel=null;setCuts(it,c)}
  else{const u=subsOf(it).find(u=>u.id===sel.id);if(u)delSub(it,u);if(u&&u.isNew)sel=null}
  build();table();list();tick()}
