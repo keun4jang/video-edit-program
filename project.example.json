@@ -1,0 +1,17 @@
+{
+  "video": "D:/영상/행사.mp4",
+  "gpu": false,
+  "pad": 6,
+  "items": [
+    {"key": "intro", "group": "1부", "name": "인사말", "kind": "sub", "a": 12.0, "b": 25.5,
+     "subs": [{"s": 12.3, "e": 15.0, "ko": "안녕하세요", "en": "Hello"}, {"s": 15.0, "e": 19.8, "ko": "와 주셔서 감사합니다", "en": "Thank you for coming"}]},
+    {"key": "p1", "group": "자기소개", "name": "홍길동", "area": "강남", "kind": "host", "a": 40.0, "b": 52.0,
+     "cuts": [[40.0, 45.2], [46.1, 52.0]], "subs": [{"s": 40.2, "e": 44.9, "ko": "저는 홍길동입니다", "en": "I'm Hong Gildong"}]},
+    {"key": "t1", "group": "발표", "name": "올해 목표", "kind": "card", "drop": true, "a": 300.0, "b": 311.0,
+     "head": {"ko": "올해의 **목표**", "en": "This year's goal"},
+     "items": [{"type": "point", "ko": "매달 **한 번** 모임", "en": "One meetup a month"}, {"type": "stat", "value": "1,200명", "ko": "누적 참가자", "en": "participants so far"}],
+     "subs": [{"s": 300.4, "e": 305.0, "ko": "올해는 매달 한 번씩 모이려고 합니다", "en": "We plan to meet once a month this year"}]},
+    {"key": "fun", "group": "행사", "name": "경품 추첨", "kind": "variety", "drop": true, "a": 600.0, "b": 620.0,
+     "caps": [{"s": 600.3, "ko": "경품 추첨", "en": "Prize draw"}], "subs": []}
+  ]
+}

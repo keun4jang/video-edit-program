@@ -1,0 +1,7 @@
+editor/clips/
+editor/data.json
+edits.json
+edits.json.bak
+project.json
+cache/
+__pycache__/
