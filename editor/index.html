@@ -168,7 +168,7 @@ function fs(it){return big(it)?ST.big:small(it)?ST.small:ST.host}
 function over(it,z){const f=fs(it);mc.font=f.k[1]/1.15+'px '+f.k[0];const a=mc.measureText(z.ko||'').width;mc.font=f.e[1]/1.15+'px '+f.e[0];return Math.max(a,mc.measureText(z.en||'').width)>f.lim*0.97}
 function cutTxt(s,fr){s=String(s||'').trim();if(!s.includes(' '))return[s,''];let best=-1;for(let i=0;i<s.length;i++)if(s[i]===' '&&(best<0||Math.abs(i-s.length*fr)<Math.abs(best-s.length*fr)))best=i;return[s.slice(0,best).trim(),s.slice(best+1).trim()]}
 function splitSub(){const it=D[cur],t=v.currentTime;let u=sel&&sel.t==='sub'?subsOf(it).find(u=>u.id===sel.id):subsOf(it).find(u=>{const z=sub(it,u);return!z.off&&t>=z.s&&t<z.e});
- if(!u){flash('나눌 자막을 먼저 누르거나, 재생 위치를 그 자막 위에 두세요');return}const z=sub(it,u),at=r2(t>z.s+0.25&&t<z.e-0.25?t:(z.s+z.e)/2),;
+ if(!u){flash('나눌 자막을 먼저 누르거나, 재생 위치를 그 자막 위에 두세요');return}const z=sub(it,u),at=r2(t>z.s+0.25&&t<z.e-0.25?t:(z.s+z.e)/2);
  setSub(it,u,{s:r2(z.s),e:at});const id='N'+it.key+'-'+Date.now().toString(36);E[it.key].subs[id]={new:true,s:at,e:r2(z.e),ko:z.ko,en:z.en};sel={t:'sub',id};save();build();table();list();tick();flash('자막을 둘로 나눴습니다. 양쪽에 같은 글자가 들어 있으니 필요하면 목록에서 고치세요')}
 function list(){let h='',g='';D.forEach((it,i)=>{if(it.group!==g){g=it.group;h+=`<h2>${g}</h2>`}const s=st(it);
  h+=`<div class="it${cur===i?' on':''}${off(it)?' drop':''}" data-i="${i}"><span>${esc(s.name)||'(이름 없음)'} <small>${esc(s.area)}</small></span>${E[it.key]&&Object.keys(E[it.key]).length?`<span class="ed">${off(it)?'빠짐':'수정됨'}</span>`:''}</div>`});
