@@ -93,11 +93,11 @@ h3{margin:20px 0 2px;font-size:15px}
         <button id="reset">이 항목 처음 상태로</button><button id="drop"></button>
       </div>
       <div class="hint">"결과 미리보기"는 잘린 부분을 건너뛰고 실제 영상에 들어갈 대로 재생합니다.<br>최종 길이 <span class="num" id="len"></span> · 컷 <span class="num" id="ncut"></span>개 · 자막 <span class="num" id="nsub"></span>개</div>
-      <div class="hint" id="warn"></div><div class="hint" style="margin-top:10px;line-height:1.9"><kbd>Space</kbd> 재생/멈춤 · <kbd>←</kbd><kbd>→</kbd> 0.1초 이동 · <kbd>S</kbd> 여기서 자르기 · <kbd>Delete</kbd> 선택한 컷/자막 지우기<br><kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> 다시 실행 · <kbd>I</kbd> 여기를 시작으로 · <kbd>O</kbd> 여기를 끝으로 · <kbd>+</kbd><kbd>-</kbd> 또는 <kbd>Ctrl</kbd>+휠 확대/축소</div>
+      <div class="hint" id="warn"></div><div class="hint" style="margin-top:10px;line-height:1.9"><kbd>Space</kbd> 재생/멈춤 · <kbd>←</kbd><kbd>→</kbd> 0.1초 이동 · <kbd>S</kbd> 고른 컷/자막을 재생 위치에서 둘로 자르기 · <kbd>Delete</kbd> 선택한 컷/자막 지우기<br><kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> 다시 실행 · <kbd>I</kbd> 여기를 시작으로 · <kbd>O</kbd> 여기를 끝으로 · <kbd>+</kbd><kbd>-</kbd> 또는 <kbd>Ctrl</kbd>+휠 확대/축소</div>
     </div>
   </div>
   <div class="row" style="margin-top:14px">
-    <button id="split">✂ 여기서 자르기</button><button id="del">🗑 선택한 것 지우기</button><button id="addsub">＋ 여기에 자막 추가</button><button id="splitsub" title="고른 자막(또는 지금 재생 위치의 자막)을 재생 위치에서 둘로 나눕니다">⫽ 자막 나누기</button><button id="snap" title="자막을 컷의 시작·끝에 딱 맞추고 자막 사이 빈틈을 없앱니다">⇔ 자막을 컷에 맞추기</button>
+    <button id="split" title="고른 자막(주황)이나 컷(청록)을 흰 막대 위치에서 둘로 나눕니다. 아무것도 고르지 않았으면 컷을 자릅니다. 단축키 S">✂ 여기서 자르기</button><button id="del">🗑 선택한 것 지우기</button><button id="addsub">＋ 여기에 자막 추가</button><button id="splitsub" title="고른 자막(또는 지금 재생 위치의 자막)을 재생 위치에서 둘로 나눕니다">⫽ 자막 나누기</button><button id="snap" title="자막을 컷의 시작·끝에 딱 맞추고 자막 사이 빈틈을 없앱니다">⇔ 자막을 컷에 맞추기</button>
     <span class="sp"></span>
     <span class="hint">재생 위치 <span class="num" id="now"></span></span>
     <button id="zo">－</button><span class="hint">확대</span><button id="zi">＋</button><button id="zf">전체 보기</button>
@@ -175,7 +175,7 @@ function list(){let h='',g='';D.forEach((it,i)=>{if(it.group!==g){g=it.group;h+=
  $('list').innerHTML=h;document.querySelectorAll('.it').forEach(el=>el.onclick=()=>pick(+el.dataset.i))}
 function pick(i){cur=i;sel=null;prev=false;const it=D[i],s=st(it);v.src='clips/'+it.key+'.mp4';v.onloadedmetadata=()=>{v.currentTime=Math.max(cuts(it)[0][0]-0.3,0)};
  $('grp').textContent=it.group;$('name').value=s.name;$('area').value=s.area;$('hostf').style.display=host(it)?'block':'none';$('ttl').textContent=host(it)?'':it.name;
- $('drop').style.display=it.drop?'':'none';$('drop').textContent=off(it)?'↩ 이 장면 다시 넣기':'🚫 이 장면 빼기';$('split').disabled=card(it);
+ $('drop').style.display=it.drop?'':'none';$('drop').textContent=off(it)?'↩ 이 장면 다시 넣기':'🚫 이 장면 빼기';
  $('tlhint').textContent=(card(it)?'발표 장면은 한 컷입니다. 청록 블록의 양끝 손잡이를 끌어 시작·끝을 바꾸세요(앞뒤로 8초까지 늘릴 수 있습니다). 보라 블록 = 화면에 쌓이는 큰 글자가 나타나는 때. ':'청록 블록 = 영상에 들어가는 구간, 빗금 = 잘리는 부분. 블록 양끝의 밝은 손잡이를 끌면 늘이거나 줄일 수 있습니다. ')+'주황 블록 = 자막(가운데를 끌면 이동, 양끝을 끌면 나오는 시점·사라지는 시점 조절). 빈 곳을 누르면 그 지점으로 이동합니다. 끌다가 컷이나 자막의 경계에 가까이 가면 자석처럼 달라붙습니다(노란 점선). Alt 키를 누른 채 끌면 붙지 않습니다.';
  scr();
  fit();list();table();tick()}
@@ -218,7 +218,7 @@ const tAt=ev=>cl((ev.clientX-tli.getBoundingClientRect().left)/pps,0,D[cur].dur)
 tli.onmousedown=ev=>{if(cur===null||ev.button)return;const it=D[cur],el=ev.target.closest('[data-k]'),d=el?el.dataset:{},k=d.k,t=tAt(ev);prev=false;
  if(k==='gap'){const c=cuts(it),i=+d.i;c[i][1]=c[i+1][1];c.splice(i+1,1);sel=null;setCuts(it,c);build();return}
  if(k==='ch'&&!ro(it)){sel={t:'cut',i:+d.i};drag={k,i:+d.i,s:d.s}}
- else if(k==='cb'){sel={t:'cut',i:+d.i};v.currentTime=t;drag={k:'scrub'}}
+ else if(k==='cb'){sel={t:'cut',i:+d.i};if(Math.abs(t-v.currentTime)*pps>8){v.currentTime=t;drag={k:'scrub'}}}      // 흰 막대 바로 위를 누르면 막대는 그대로 두고 고르기만 한다
  else if(k==='bg'){drag={k,i:+d.i,t0:t,s0:capsOf(it)[+d.i].s}}
  else if(k==='sh'||k==='sb'){const u=subsOf(it)[+d.j],z=sub(it,u);sel={t:'sub',id:u.id};drag={k,u,s:d.s,t0:t,z}}
  else{sel=null;v.currentTime=t;drag={k:'scrub'}}
@@ -235,7 +235,8 @@ window.onmouseup=()=>{grp=false;hit=null;guide();if(drag&&drag.k!=='scrub'){tabl
 tl.onscroll=wave;window.onresize=()=>{if(cur!==null)build()};
 tl.addEventListener('wheel',ev=>{if(ev.ctrlKey){ev.preventDefault();zoom(ev.deltaY<0?1.25:0.8,ev.clientX-tl.getBoundingClientRect().left)}},{passive:false});
 $('zi').onclick=()=>zoom(1.5);$('zo').onclick=()=>zoom(1/1.5);$('zf').onclick=fit;
-function split(){const it=D[cur];if(card(it)){flash('발표 장면은 한 컷이라 자를 수 없습니다. 양끝을 끌어 길이를 바꾸세요');return}const t=r2(v.currentTime),c=cuts(it),i=c.findIndex(q=>t>q[0]+0.15&&t<q[1]-0.15);if(i<0){flash('컷 블록 안쪽(양끝에서 0.15초 넘게 떨어진 곳)에서만 자를 수 있습니다');return}
+function split(){const it=D[cur];if(sel&&sel.t==='sub'){const u=subsOf(it).find(u=>u.id===sel.id),z=u&&sub(it,u),t=v.currentTime;if(z&&!z.off&&t>z.s+0.15&&t<z.e-0.15){splitSub();return}}
+ if(card(it)){flash('발표 장면은 한 컷이라 자를 수 없습니다. 양끝을 끌어 길이를 바꾸세요');return}const t=r2(v.currentTime),c=cuts(it),i=c.findIndex(q=>t>q[0]+0.15&&t<q[1]-0.15);if(i<0){flash('컷 블록 안쪽(양끝에서 0.15초 넘게 떨어진 곳)에서만 자를 수 있습니다');return}
  c.splice(i,1,[c[i][0],t],[t,c[i][1]]);sel={t:'cut',i:i+1};setCuts(it,c);build();list()}
 function del(){const it=D[cur];if(!sel){flash('먼저 지울 컷이나 자막을 눌러 고르세요');return}
  if(sel.t==='cut'){if(ro(it))return;const c=cuts(it);if(c.length<2){flash('컷이 하나뿐이라 지울 수 없습니다. 양끝을 끌어 줄이세요');return}c.splice(sel.i,1);sel=null;setCuts(it,c)}
